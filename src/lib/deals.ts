@@ -57,7 +57,15 @@ export async function regenerateDeals(now = new Date(), windowHours = 48): Promi
         data: { reason: deal.reason, discountBps: deal.discountBps, expiresAt: deal.expiresAt },
       });
     } else {
-      await prisma.deal.create({ data: deal });
+      await prisma.deal.create({
+        data: {
+          menuItemId: deal.menuItemId,
+          reason: deal.reason,
+          discountBps: deal.discountBps,
+          portionsLeft: deal.portionsLeft,
+          expiresAt: deal.expiresAt,
+        },
+      });
     }
   }
   return deals;
