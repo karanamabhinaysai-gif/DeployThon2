@@ -1,0 +1,13 @@
+course_code,title,day,start,end,location
+CS101,Intro to Computing,Mon,09:00,09:50,LT-1
+MA201,Linear Algebra,Mon,11:00,11:50,LT-3
+BIOL202,Cell Biology Lab,Mon,2:00 PM,3:30 PM,Lab-2
+CS101,Intro to Computing,Tue,09:00,09:50,LT-1
+STAT300,Statistical Inference,Tue,10:30,11:20,LT-2
+BIOL202,Cell Biology Lab,Tue,2:00 PM,3:30 PM,Lab-2
+CS210,Data Structures,Wed,09:00,10:30,LT-4
+MA201,Linear Algebra,Wed,11:00,11:50,LT-3
+STAT300,Statistical Inference,Thu,10:00,10:50,LT-2
+CS210,Data Structures,Thu,13:00,14:30,LT-4
+CS101,Intro to Computing,Fri,09:00,09:50,LT-1
+MA201,Linear Algebra,Fri,11:00,11:50,LT-3

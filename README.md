@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# QuickBite
 
-## Getting Started
+Campus canteen ordering built around two ideas that generic food apps miss:
 
-First, run the development server:
+1. **Class-schedule-aware ordering** — students upload their timetable, and QuickBite only offers pickup
+   slots that fall in a real gap between lectures *and* that the kitchen can actually hit given the current
+   station backlog.
+2. **Waste-to-value marketplace** — staff tag ingredients that are close to expiry, and QuickBite
+   automatically discounts every dish that uses them, deepening the discount as expiry approaches.
+
+## Stack
+
+Next.js 14 (App Router, server actions), TypeScript, Tailwind, Prisma + SQLite.
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env
+npm run db:migrate   # creates prisma/dev.db
+npm run db:seed      # demo menu, ingredients, timetable
+npm run dev          # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Pages
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Route        | Who      | What                                                                        |
+| ------------ | -------- | --------------------------------------------------------------------------- |
+| `/`          | Student  | Menu with live per-item wait times, break-aware pickup slots, rescue pricing |
+| `/timetable` | Student  | CSV timetable import and the free windows derived from it                    |
+| `/deals`     | Student  | Rescue deals, sorted by how soon the stock expires                           |
+| `/staff`     | Canteen  | Station backlog, deadline-ordered order queue, ingredient expiry tagging     |
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+## Timetable CSV
 
-## Learn More
+Header columns: `course_code, title, day, start, end, location` (`title` and `location` optional). Days
+accept `Mon`/`Monday`/`1`; times accept `09:00`, `9.00`, `0900` or `9:00 AM`. A sample lives in
+[`samples/timetable.csv`](samples/timetable.csv). Importing replaces the student's existing timetable.
 
-To learn more about Next.js, take a look at the following resources:
+## How the two features work
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+**Pickup slots** (`src/lib/timetable.ts`) — classes for the current weekday are sorted, gaps of at least
+10 minutes become breaks, and each break becomes a slot only if `now + prep + station backlog` still lands
+inside it. The order form flags individual items that would overrun the break.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
+**Kitchen load** (`src/lib/kitchen.ts`) — pending order items are grouped per station; backlog is total prep
+minutes divided by that station's parallelism, so a grill with four burgers ahead pushes every new grill item
+back. The staff queue sorts by slack (`time until pickup − prep time`), so the order closest to missing a
+class break is cooked first.
 
-## Deploy on Vercel
+**Rescue pricing** (`src/lib/pricing.ts`, `src/lib/deals.ts`) — an ingredient expiring within 48h maps to a
+discount tier (10% at 48h up to 60% under 2h). Every available dish using that ingredient gets a deal at the
+deepest applicable tier, with a fixed portion pool that is decremented as orders claim it.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Checks
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+```bash
+npm test        # unit tests for schedule, kitchen load and pricing logic
+npm run lint
+npm run typecheck
+npm run build
+```
+
+## Not in this MVP
+
+Course-based group ordering with bill splitting, professor-endorsed nutrition tags, real authentication and
+payments, and live push to the student view (the staff dashboard is refresh-based).
