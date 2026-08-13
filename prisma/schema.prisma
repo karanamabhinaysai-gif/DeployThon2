@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Student {
+  id        String         @id @default(cuid())
+  name      String
+  email     String         @unique
+  classes   ClassSession[]
+  orders    Order[]
+  createdAt DateTime       @default(now())
+}
+
+/// One recurring class meeting, parsed from an uploaded timetable CSV.
+/// startMinute/endMinute are minutes since midnight, dayOfWeek is 1 (Mon) - 7 (Sun).
+model ClassSession {
+  id          String  @id @default(cuid())
+  student     Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  studentId   String
+  courseCode  String
+  title       String
+  dayOfWeek   Int
+  startMinute Int
+  endMinute   Int
+  location    String?
+
+  @@index([studentId, dayOfWeek])
+}
+
+model MenuItem {
+  id           String           @id @default(cuid())
+  name         String           @unique
+  description  String
+  priceCents   Int
+  /// One of the Station values in src/lib/kitchen.ts (SQLite has no enums).
+  station      String
+  prepMinutes  Int
+  available    Boolean          @default(true)
+  ingredients  MenuIngredient[]
+  orderItems   OrderItem[]
+  deals        Deal[]
+}
+
+model Ingredient {
+  id          String           @id @default(cuid())
+  name        String           @unique
+  unit        String
+  quantity    Float
+  expiresAt   DateTime?
+  menuItems   MenuIngredient[]
+}
+
+model MenuIngredient {
+  menuItem     MenuItem   @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  menuItemId   String
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  ingredientId String
+
+  @@id([menuItemId, ingredientId])
+}
+
+/// A waste-to-value offer generated from an ingredient that is close to expiry.
+model Deal {
+  id           String   @id @default(cuid())
+  menuItem     MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  menuItemId   String
+  reason       String
+  discountBps  Int
+  portionsLeft Int
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  @@index([expiresAt])
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  student       Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  studentId     String
+  /// One of the OrderStatus values in src/lib/kitchen.ts (SQLite has no enums).
+  status        String      @default("QUEUED")
+  pickupAt      DateTime
+  /// Course whose end time drove the chosen pickup slot, e.g. "CS101".
+  courseContext String?
+  totalCents    Int
+  items         OrderItem[]
+  createdAt     DateTime    @default(now())
+
+  @@index([pickupAt])
+}
+
+model OrderItem {
+  id             String   @id @default(cuid())
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId        String
+  menuItem       MenuItem @relation(fields: [menuItemId], references: [id])
+  menuItemId     String
+  quantity       Int
+  unitPriceCents Int
+  dealReason     String?
+}
